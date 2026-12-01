@@ -19,7 +19,6 @@ import {
   getSearchHistory,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import { getDefaultSource, syncDefaultSource } from '@/lib/default-source';
 import { SearchResult } from '@/lib/types';
 
 import PageLayout from '@/components/PageLayout';
@@ -38,18 +37,7 @@ function SearchPageClient() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [preferenceReady, setPreferenceReady] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void syncDefaultSource().finally(() => {
-      if (active) setPreferenceReady(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
   const currentQueryRef = useRef<string>('');
-  const [defaultSearchName, setDefaultSearchName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showResults, setShowResults] = useState(false);
@@ -458,7 +446,6 @@ function SearchPageClient() {
   }, []);
 
   useEffect(() => {
-    if (!preferenceReady) return;
     // 当搜索参数变化时更新搜索状态
     const query = searchParams.get('q') || '';
     currentQueryRef.current = query.trim();
@@ -485,14 +472,9 @@ function SearchPageClient() {
       setShowResults(true);
 
       const trimmed = query.trim();
-      const preferred =
-        searchParams.get('allSources') === '1' ? null : getDefaultSource();
-      const sourceQuery = preferred
-        ? `&resourceId=${encodeURIComponent(preferred.key)}`
-        : '';
-      const requestKey = `${trimmed}|${preferred?.key || 'all'}`;
+      const sourceQuery = '';
+      const requestKey = `${trimmed}|all`;
       currentQueryRef.current = requestKey;
-      setDefaultSearchName(preferred?.name || '');
 
       // 每次搜索时重新读取设置，确保使用最新的配置
       let currentFluidSearch = useFluidSearch;
@@ -643,7 +625,7 @@ function SearchPageClient() {
       setShowResults(false);
       setShowSuggestions(false);
     }
-  }, [searchParams, preferenceReady]);
+  }, [searchParams]);
 
   // 组件卸载时，关闭可能存在的连接
   useEffect(() => {
@@ -782,31 +764,6 @@ function SearchPageClient() {
           </form>
         </div>
 
-        {showResults && defaultSearchName && (
-          <div
-            role='status'
-            className='mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-400/20 bg-green-400/5 px-4 py-3 text-sm text-gray-400'
-          >
-            <span>
-              {!isLoading && !searchResults.length
-                ? `默认源「${defaultSearchName}」未找到结果或暂时无法连接。`
-                : `当前仅搜索默认源「${defaultSearchName}」。`}
-              临时搜索和换源不会修改默认设置。
-            </span>
-            <button
-              onClick={() =>
-                router.push(
-                  `/search?q=${encodeURIComponent(
-                    searchQuery.trim()
-                  )}&allSources=1`
-                )
-              }
-              className='shrink-0 rounded-lg bg-white/5 px-3 py-2 text-green-300 hover:bg-green-400/10'
-            >
-              临时搜索全部源
-            </button>
-          </div>
-        )}
         {/* 搜索结果或搜索历史 */}
         <div className='max-w-[95%] mx-auto mt-12 overflow-visible'>
           {showResults ? (

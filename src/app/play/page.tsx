@@ -54,7 +54,7 @@ function PlayPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const navigate = useNavigation();
-  const usingDefault = useRef(searchParams.get('usingDefault') === '1');
+  const usingDefault = useRef(false);
   const fallbackOpened = useRef(false);
   const [playbackProblem, setPlaybackProblem] = useState(false);
 

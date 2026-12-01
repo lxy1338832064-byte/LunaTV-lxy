@@ -202,7 +202,7 @@ test('all sources remain visible alongside a default tag, and temporary switchin
       onSourceChange={change}
     />
   );
-  const defaultCard = screen.getByRole('button', { name: /源b.*默认/ });
+  const defaultCard = screen.getByRole('button', { name: /源b/ });
   expect(defaultCard).toBeVisible();
   expect(screen.getByRole('button', { name: /源a.*当前/ })).toBeVisible();
   expect(screen.getByRole('button', { name: /源c/ })).toBeVisible();
@@ -214,7 +214,9 @@ test('all sources remain visible alongside a default tag, and temporary switchin
     expect(screen.getByRole('button', { name: '重新测速' })).toBeEnabled()
   );
   act(() => saveDefaultSource({ key: 'd', name: '源d' }));
-  expect(screen.getByRole('button', { name: /源d.*默认/ })).toBeVisible();
+  expect(screen.getByRole('button', { name: /源d/ })).not.toHaveTextContent(
+    '默认'
+  );
   expect(screen.getByRole('button', { name: /源b/ })).not.toHaveTextContent(
     '默认'
   );

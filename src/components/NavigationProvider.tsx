@@ -14,11 +14,6 @@ import {
 } from 'react';
 
 import {
-  getDefaultSource,
-  resolveDefaultPlayback,
-  syncDefaultSource,
-} from '@/lib/default-source';
-import {
   canResumeDirectly,
   readResume,
   selectedNodeUrl,
@@ -36,18 +31,6 @@ const NavigationContext = createContext<
 
 export function NavigationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'visible') void syncDefaultSource(true);
-    };
-    void syncDefaultSource();
-    document.addEventListener('visibilitychange', refresh);
-    const timer = setInterval(refresh, 60000);
-    return () => {
-      document.removeEventListener('visibilitychange', refresh);
-      clearInterval(timer);
-    };
-  }, []);
   const lookup = useRef<AbortController | null>(null);
   const [resolving, setResolving] = useState(false);
   useEffect(
@@ -102,21 +85,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     }
     const params = new URL(url, window.location.origin).searchParams;
     const movieTitle = label || params.get('title') || '影片';
-    const preferred = getDefaultSource();
     const openNodes = (notice?: string) =>
-      setSelection({
-        url,
-        title: movieTitle,
-        poster,
-        notice: [
-          notice,
-          preferred
-            ? `临时换源仅对当前影片生效，不会修改默认源「${preferred.name}」。`
-            : '临时选择不会设置或修改默认源，可在头像菜单中设置。',
-        ]
-          .filter(Boolean)
-          .join(' '),
-      });
+      setSelection({ url, title: movieTitle, poster, notice });
     if (canResumeDirectly(url)) {
       commitNavigation(
         selectedNodeUrl(
@@ -128,37 +98,18 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       );
       return;
     }
-    if (params.get('chooseNode') === '1' || !preferred) {
+    if (params.get('chooseNode') === '1') {
       openNodes(
         params.get('fallbackReason') === 'playback'
-          ? '当前播放源加载异常，请选择其他播放源。'
+          ? '当前线路异常，请选择其他播放源。'
           : undefined
       );
       return;
     }
-    const request = new AbortController();
-    lookup.current = request;
-    const timer = setTimeout(() => request.abort(), 12000);
-    setTitle(`${movieTitle} · 正在使用${preferred.name}`);
-    setResolving(true);
-    void resolveDefaultPlayback(url, preferred, request.signal)
-      .then((target) => {
-        if (lookup.current === request && !request.signal.aborted)
-          commitNavigation(target, movieTitle);
-      })
-      .catch(() => {
-        if (lookup.current === request)
-          openNodes(
-            `默认源「${preferred.name}」未找到影片或暂时无法连接，请选择其他播放源。`
-          );
-      })
-      .finally(() => {
-        clearTimeout(timer);
-        if (lookup.current === request) {
-          lookup.current = null;
-          setResolving(false);
-        }
-      });
+    const target = new URL(url, window.location.origin);
+    target.searchParams.delete('usingDefault');
+    target.searchParams.set('prefer', 'true');
+    commitNavigation(target.pathname + target.search, movieTitle);
   };
 
   const resume = selection

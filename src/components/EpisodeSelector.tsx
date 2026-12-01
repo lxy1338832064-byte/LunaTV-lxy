@@ -12,7 +12,6 @@ import {
   useState,
 } from 'react';
 
-import { getDefaultSource } from '@/lib/default-source';
 import { speedBytes } from '@/lib/playback-node';
 import { measurePlaybackNode } from '@/lib/playback-probe-cache';
 import type { SearchResult } from '@/lib/types';
@@ -107,18 +106,6 @@ export default function EpisodeSelector({
       ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
       [next]?.focus({ preventScroll: true });
   };
-  const [defaultSourceKey, setDefaultSourceKey] = useState(
-    () => getDefaultSource()?.key || ''
-  );
-  useEffect(() => {
-    const update = () => setDefaultSourceKey(getDefaultSource()?.key || '');
-    window.addEventListener('lunatv:default-source-changed', update);
-    window.addEventListener('storage', update);
-    return () => {
-      window.removeEventListener('lunatv:default-source-changed', update);
-      window.removeEventListener('storage', update);
-    };
-  }, []);
   const [descending, setDescending] = useState(false);
   const [page, setPage] = useState(Math.floor((value - 1) / episodesPerPage));
   const [info, setInfo] = useState<Map<string, VideoInfo>>(new Map());
@@ -431,11 +418,6 @@ export default function EpisodeSelector({
                     {source.source_name || source.source}
                   </span>
                   <span className='flex shrink-0 items-center gap-1'>
-                    {source.source === defaultSourceKey && (
-                      <span className='rounded bg-amber-300/15 px-1 py-0.5 text-[10px] text-amber-300'>
-                        默认
-                      </span>
-                    )}
                     {current ? (
                       <span className='shrink-0 text-[10px] text-green-400'>
                         当前
